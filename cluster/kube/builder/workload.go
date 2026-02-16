@@ -93,7 +93,7 @@ func (b *Workload) container() corev1.Container {
 			Limits:   make(corev1.ResourceList),
 			Requests: make(corev1.ResourceList),
 		},
-		ImagePullPolicy: corev1.PullIfNotPresent,
+		ImagePullPolicy: imagePullPolicy(service.Image),
 		SecurityContext: &corev1.SecurityContext{
 			RunAsNonRoot:             &falseValue,
 			Privileged:               &falseValue,
@@ -421,4 +421,24 @@ func (b *Workload) addEnvVarsForDeployment(envVarsAlreadyAdded map[string]int, e
 	env = addIfNotPresent(envVarsAlreadyAdded, env, envVarAkashClusterPublicHostname, b.settings.ClusterPublicHostname)
 
 	return env
+}
+
+func imagePullPolicy(image string) corev1.PullPolicy {
+	if idx := strings.IndexByte(image, '@'); idx != -1 {
+		return corev1.PullIfNotPresent
+	}
+
+	tag := ""
+	if idx := strings.LastIndexByte(image, ':'); idx != -1 {
+		afterColon := image[idx+1:]
+		if !strings.Contains(afterColon, "/") {
+			tag = afterColon
+		}
+	}
+
+	if tag == "" || tag == "latest" {
+		return corev1.PullAlways
+	}
+
+	return corev1.PullIfNotPresent
 }
