@@ -442,3 +442,50 @@ func imagePullPolicy(image string) corev1.PullPolicy {
 
 	return corev1.PullIfNotPresent
 }
+
+func (b *Workload) getWorkloadPermissions() *WorkloadPermissions {
+	service := &b.group.Services[b.serviceIdx]
+	if service.Params == nil || service.Params.Permissions == nil {
+		return nil
+	}
+
+	return &WorkloadPermissions{
+		Read: service.Params.Permissions.Read,
+	}
+}
+
+func (b *Workload) hasPermissions() bool {
+	return b.getWorkloadPermissions().HasAny()
+}
+
+func (b *Workload) automountServiceAccountToken() *bool {
+	if b.hasPermissions() {
+		trueValue := true
+		return &trueValue
+	}
+	falseValue := false
+	return &falseValue
+}
+
+func (b *Workload) serviceAccountName() string {
+	if b.hasPermissions() {
+		return b.Name()
+	}
+	return ""
+}
+
+func (b *Workload) HasPermissions() bool {
+	return b.hasPermissions()
+}
+
+func (b *Workload) GetPermissions() []string {
+	perms := b.getWorkloadPermissions()
+	if perms == nil {
+		return nil
+	}
+	return perms.Read
+}
+
+func (b *Workload) GetWorkloadPermissions() *WorkloadPermissions {
+	return b.getWorkloadPermissions()
+}
